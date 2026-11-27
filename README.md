@@ -11,6 +11,29 @@ python predict.py --input example_input.json
 
 On Kaggle, import training.ipynb and select Run All. No external dataset or GPU is required.
 
+## REST API
+Start the API from the project directory:
+
+```bash
+python -m uvicorn app:app --reload
+```
+
+Open http://127.0.0.1:8000/docs to try the interactive Swagger UI. `GET /` is a
+health check; `POST /predict` accepts exactly 13 numeric measurements, in the
+feature order listed below, as JSON:
+
+```json
+{
+  "measurements": [
+    13.28, 1.64, 2.84, 15.5, 110.0, 2.6, 2.68,
+    0.34, 1.36, 4.6, 1.09, 2.78, 880.0
+  ]
+}
+```
+
+A successful request returns a `cultivar_id` and probabilities for all three
+cultivars. Invalid types or a measurement count other than 13 return HTTP 422.
+
 ## Dataset
 scikit-learn load_wine: 178 samples, 13 features, 3 cultivars.
 https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_wine.html
@@ -41,3 +64,51 @@ Small sample size, no external validation, possible measurement-unit mismatch. C
 
 ## References and disclosure
 Dataset and estimator implementations: scikit-learn documentation (https://scikit-learn.org/stable/). ChatGPT provided substantive assistance with implementation, documentation and testing. Candidate should review and understand the solution before submission.
+
+## FastAPI REST API (Optional Bonus)
+The project includes a FastAPI endpoint for real-time wine cultivar prediction. It reuses the saved preprocessing and classification pipeline without requiring model retraining.
+
+### Start the API
+
+```bash
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --reload
+```
+
+Open the interactive Swagger documentation at:
+
+[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/` | API health check |
+| POST | `/predict` | Predict wine cultivar |
+
+### Example Request
+
+```json
+{
+  "measurements": [
+    13.28, 1.64, 2.84, 15.5, 110.0,
+    2.6, 2.68, 0.34, 1.36, 4.6,
+    1.09, 2.78, 880.0
+  ]
+}
+```
+
+### Example Response
+
+```json
+{
+  "cultivar_id": 0,
+  "probabilities": {
+    "0": 0.9887307840782973,
+    "1": 0.008806868236419973,
+    "2": 0.002462347685282842
+  }
+}
+```
+
+The endpoint requires exactly 13 finite numeric measurements in the original dataset feature order. Invalid inputs return HTTP 422, while successful predictions return HTTP 200.
